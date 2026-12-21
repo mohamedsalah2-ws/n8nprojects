@@ -144,4 +144,4 @@ If you find these automation projects useful, consider giving this repository a 
 
 ---
 
-**Built with ❤️ using n8n, AI, and automation technologies.**
+**Built using n8n, AI, and automation technologies.**
