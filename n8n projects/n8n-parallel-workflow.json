@@ -1,0 +1,88 @@
+{
+  "name": "Parallelization Demo",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1111111-1111-4111-8111-111111111111",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [1, 2, 3, 4, 5, 6].map(n => ({ json: { task: `task ${n}` } }));"
+      },
+      "id": "a2222222-2222-4222-8222-222222222222",
+      "name": "Split Tasks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/parallel-worker",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { task: $json.task } }}",
+        "options": {
+          "batching": {
+            "batch": { "batchSize": 3, "batchInterval": 1000 }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "a3333333-3333-4333-8333-333333333333",
+      "name": "Call Workers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 0],
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "id": "a4444444-4444-4444-8444-444444444444",
+      "name": "Aggregate Results",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [660, 0]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "parallel-worker",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "b1111111-1111-4111-8111-111111111111",
+      "name": "Worker Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 300],
+      "webhookId": "b9999999-9999-4999-8999-999999999999"
+    },
+    {
+      "parameters": {
+        "jsCode": "const task = $input.first().json.body.task;\nconst startedAt = new Date().toISOString();\nawait new Promise(resolve => setTimeout(resolve, 3000));\nreturn [{ json: { task, startedAt, finishedAt: new Date().toISOString(), status: 'done' } }];"
+      },
+      "id": "b2222222-2222-4222-8222-222222222222",
+      "name": "Do Work",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": { "main": [[{ "node": "Split Tasks", "type": "main", "index": 0 }]] },
+    "Split Tasks": { "main": [[{ "node": "Call Workers", "type": "main", "index": 0 }]] },
+    "Call Workers": { "main": [[{ "node": "Aggregate Results", "type": "main", "index": 0 }]] },
+    "Worker Webhook": { "main": [[{ "node": "Do Work", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false
+}
